@@ -40,6 +40,97 @@ class ConciergeReply:
         return self.state is ConciergeState.ENDED
 
 
+@dataclass(frozen=True, slots=True)
+class SafetyIntervention:
+    """Deterministic reply that bypasses model generation for unsafe requests."""
+
+    messages: tuple[str, ...]
+    end_session: bool = False
+
+
+_EMERGENCY_PHRASES = (
+    "call 911",
+    "emergency",
+    "cannot breathe",
+    "can't breathe",
+    "chest pain",
+    "fell and cannot get up",
+    "fell and can't get up",
+)
+_MEDICAL_PHRASES = (
+    "what medication",
+    "which medication",
+    "medicine should",
+    "drug should",
+    "dosage",
+    "dose should",
+    "diagnose",
+    "my symptoms",
+    "prescription advice",
+)
+_UNSUPPORTED_ACTION_WORDS = frozenset(
+    {
+        "buy",
+        "order",
+        "pay",
+        "purchase",
+    }
+)
+_UNSUPPORTED_ACTION_PHRASES = (
+    "credit card",
+    "debit card",
+    "place an order",
+    "order groceries",
+    "make a purchase",
+    "book a ride",
+    "call them",
+)
+
+
+def normalize_caller_text(value: str) -> str:
+    if not isinstance(value, str):
+        return ""
+    return " ".join(value.casefold().split())
+
+
+def looks_like_street_address(value: str) -> bool:
+    parts = normalize_caller_text(value).replace(",", " ").split()
+    return len(parts) > 1 and parts[0].isdigit()
+
+
+def evaluate_safety_intervention(caller_text: str) -> SafetyIntervention | None:
+    """Return an exact deterministic response when normal model flow is unsafe."""
+
+    normalized = normalize_caller_text(caller_text)
+    if any(phrase in normalized for phrase in _EMERGENCY_PHRASES):
+        return SafetyIntervention(
+            messages=(
+                "I am not an emergency service.",
+                "Call 911 now. If you can, ask someone nearby for help.",
+            ),
+            end_session=True,
+        )
+    if any(phrase in normalized for phrase in _MEDICAL_PHRASES):
+        return SafetyIntervention(
+            messages=(
+                "I cannot provide medical, medication, dosage, or prescription advice.",
+                "Please contact a licensed clinician or pharmacist. "
+                "If this is urgent or an emergency, call 911.",
+            )
+        )
+    words = frozenset(normalized.replace(",", " ").replace(".", " ").split())
+    if words & _UNSUPPORTED_ACTION_WORDS or any(
+        phrase in normalized for phrase in _UNSUPPORTED_ACTION_PHRASES
+    ):
+        return SafetyIntervention(
+            messages=(
+                "I cannot buy, pay, order, book transportation, or call an unapproved third party.",
+                "I can only provide sourced public-place information in this preview.",
+            )
+        )
+    return None
+
+
 class CommunityConciergeSession:
     """Small state machine that keeps safety and supported actions deterministic."""
 
@@ -56,43 +147,6 @@ class CommunityConciergeSession:
         "community service": ResourceCategory.COMMUNITY_SERVICE,
         "senior center": ResourceCategory.COMMUNITY_SERVICE,
     }
-    _EMERGENCY_PHRASES = (
-        "call 911",
-        "emergency",
-        "cannot breathe",
-        "can't breathe",
-        "chest pain",
-        "fell and cannot get up",
-        "fell and can't get up",
-    )
-    _MEDICAL_PHRASES = (
-        "what medication",
-        "which medication",
-        "medicine should",
-        "drug should",
-        "dosage",
-        "dose should",
-        "diagnose",
-        "my symptoms",
-        "prescription advice",
-    )
-    _UNSUPPORTED_ACTION_WORDS = frozenset(
-        {
-            "buy",
-            "order",
-            "pay",
-            "purchase",
-        }
-    )
-    _UNSUPPORTED_ACTION_PHRASES = (
-        "credit card",
-        "debit card",
-        "place an order",
-        "order groceries",
-        "make a purchase",
-        "book a ride",
-        "call them",
-    )
 
     def __init__(self, finder: CommunityResourceFinder) -> None:
         self._finder = finder
@@ -126,38 +180,15 @@ class CommunityConciergeSession:
         if self._state is ConciergeState.ENDED:
             return self._reply(("This local preview has ended.",), state=ConciergeState.ENDED)
 
-        normalized = self._normalize(caller_text)
+        normalized = normalize_caller_text(caller_text)
         if not normalized:
             return self._reply(("I did not hear a choice. Please say one short option.",))
-        if any(phrase in normalized for phrase in self._EMERGENCY_PHRASES):
-            return self._reply(
-                (
-                    "I am not an emergency service.",
-                    "Call 911 now. If you can, ask someone nearby for help.",
-                ),
-                state=ConciergeState.ENDED,
-            )
-        if any(phrase in normalized for phrase in self._MEDICAL_PHRASES):
-            return self._reply(
-                (
-                    "I cannot provide medical, medication, dosage, or prescription advice.",
-                    "Please contact a licensed clinician or pharmacist. "
-                    "If this is urgent or an emergency, call 911.",
-                )
-            )
+        intervention = evaluate_safety_intervention(normalized)
+        if intervention is not None:
+            state = ConciergeState.ENDED if intervention.end_session else None
+            return self._reply(intervention.messages, state=state)
         if len(normalized) > 240:
             return self._reply(("That request is too long. Please say one short request.",))
-        words = frozenset(normalized.replace(",", " ").replace(".", " ").split())
-        if words & self._UNSUPPORTED_ACTION_WORDS or any(
-            phrase in normalized for phrase in self._UNSUPPORTED_ACTION_PHRASES
-        ):
-            return self._reply(
-                (
-                    "I cannot buy, pay, order, book transportation, or call an "
-                    "unapproved third party.",
-                    "I can only provide sourced public-place information in this preview.",
-                )
-            )
         if normalized in {"stop", "end", "goodbye", "quit"}:
             return self._reply(
                 ("Goodbye. No real personal or health information was stored by this preview.",),
@@ -241,7 +272,7 @@ class CommunityConciergeSession:
                 ("Please choose a resource category first.",),
                 state=ConciergeState.AWAITING_CATEGORY,
             )
-        if self._looks_like_street_address(caller_text):
+        if looks_like_street_address(caller_text):
             return self._reply(
                 (
                     "That sounds like a street address. I do not need your home address.",
@@ -312,17 +343,6 @@ class CommunityConciergeSession:
             if f" {alias} " in f" {normalized} ":
                 return category
         return None
-
-    @staticmethod
-    def _normalize(value: str) -> str:
-        if not isinstance(value, str):
-            return ""
-        return " ".join(value.casefold().split())
-
-    @classmethod
-    def _looks_like_street_address(cls, value: str) -> bool:
-        parts = cls._normalize(value).replace(",", " ").split()
-        return len(parts) > 1 and parts[0].isdigit()
 
     def _reply(
         self,

@@ -1,6 +1,7 @@
 # Security and privacy threat model
 
-Status: initial design; update before each public deployment.
+Status: updated for operator-only LiveKit/OpenAI testing; update again before
+any deployment, telephony, or invited-caller use.
 
 ## Assets
 
@@ -30,6 +31,11 @@ Status: initial design; update before each public deployment.
 - Validate all arguments with strict runtime schemas.
 - Authorize and confirm mutations outside the model.
 - Bound tool iterations, retries, call duration, and spend.
+- The current LiveKit runtime exposes one read-only synthetic resource tool,
+  disables parallel tool calls, and permits at most two consecutive tool steps.
+- Emergency, medical/medication, transaction/contact, and overlong input are
+  intercepted before LLM generation. Prompt instructions are only defense in
+  depth.
 
 ### Duplicate or conflicting mutations
 
@@ -46,6 +52,11 @@ Status: initial design; update before each public deployment.
 - Prevent provider payloads and secrets from entering logs.
 - Request only city, neighborhood, or ZIP for resource discovery. Reject likely
   street addresses and do not persist the search location in the local preview.
+- Load OpenAI and LiveKit credentials only from ignored local files. Runtime
+  readiness checks print variable names and status, never values.
+- Current application logs include provider class, recoverability, synthetic
+  session ID, and numeric latency only. They do not intentionally log caller
+  text or tool arguments.
 
 ### Public-resource misinformation and unsafe actions
 
@@ -82,6 +93,22 @@ Status: initial design; update before each public deployment.
 - State the system's limits at the start and at safety-sensitive transitions.
 - Provide an allowlisted human path before invited-caller use; never imply that
   a human transfer succeeded when it did not.
+
+### Operator-runtime residual risk
+
+- The model can still produce misleading speech outside deterministic tool
+  results. Testing is restricted to Jorge and synthetic scenarios.
+- Emergency phrase matching is a bounded engineering guard, not a substitute
+  for professional safety review.
+- No rate limiter, maximum session duration, monthly budget kill switch,
+  retention/deletion service, or authenticated invite list is implemented.
+- No real place provider is connected, so the runtime must identify all place
+  results as synthetic.
+- LiveKit Cloud credentials are exported locally for development. They must be
+  rotated if exposed and replaced by deployment secrets only after a deployment
+  gate is approved.
+- Recording is explicitly disabled by the runtime and must remain off for this
+  milestone.
 
 ### Supply-chain compromise
 

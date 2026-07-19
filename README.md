@@ -4,11 +4,12 @@ Production-oriented realtime voice agent for synthetic senior-living
 appointment scheduling, bounded community-resource discovery, accessibility
 support, and human handoff.
 
-> **Current status:** the repository foundation, provider-free appointment
-> workflow, and synthetic community-resource text preview are merged. The
-> LiveKit Cloud project is linked locally, but the callable voice agent, real
-> place-data provider, phone number, database, dashboard, and benchmark results
-> do not exist yet.
+> **Current status:** the provider-free appointment and resource workflows are
+> merged. An operator-only LiveKit/OpenAI voice runtime now runs locally and
+> registers with the linked LiveKit Cloud project. It has one read-only
+> synthetic resource tool; it is not deployed. Real place data, appointment
+> voice tools, telephony, persistence, a dashboard, and benchmark results do not
+> exist yet.
 
 ## Product goal
 
@@ -34,8 +35,8 @@ claim HIPAA compliance.
   state machine.
 - **Resource discovery:** a typed public-place search port with source,
   freshness, explicit no-result behavior, and a future provider adapter.
-- **Default voice pipeline:** streaming STT, OpenAI text reasoning, and
-  ElevenLabs streaming TTS.
+- **Current operator pipeline:** direct OpenAI STT, text reasoning, and TTS
+  behind LiveKit Agents. ElevenLabs remains a planned measured comparison.
 - **Persistence:** SQLite locally, then managed Postgres before PSTN testing.
 - **Operations:** redacted traces, latency waterfall, task evaluation, cost,
   safety events, and an authenticated Next.js dashboard.
@@ -61,12 +62,15 @@ flowchart LR
     Session --> Telemetry["📊 Redacted telemetry"]
 
     classDef implemented fill:#dcfce7,stroke:#16a34a,color:#14532d,stroke-width:2px;
+    classDef operator fill:#fef3c7,stroke:#d97706,color:#78350f,stroke-width:2px;
     classDef planned fill:#e0e7ff,stroke:#4f46e5,color:#312e81,stroke-width:2px,stroke-dasharray:5 5;
     class Policy,Appointments,Resources implemented;
-    class LiveKit,Session,Models,Database,Places,Telemetry planned;
+    class LiveKit,Session,Models operator;
+    class Database,Places,Telemetry planned;
 ```
 
 - 🟢 Solid green components are implemented and provider-free.
+- 🟡 Amber components are implemented for operator-only local/WebRTC testing.
 - 🔵 Dashed blue components are planned integration boundaries, not deployed
   capabilities.
 
@@ -84,6 +88,8 @@ Read the [implementation plan](docs/implementation-plan.md) for scope,
 dependencies, delivery stages, validation gates, and the account/setup order.
 Review the [conversation flow](docs/conversation-flow.md) before changing
 caller-facing prompts.
+Follow the [LiveKit operator test runbook](docs/livekit-operator-testing.md)
+before starting the model or microphone path.
 Coding agents should begin with [AGENTS.md](AGENTS.md).
 
 ## Development status
@@ -110,8 +116,21 @@ uv run careflow-console
 ```
 
 Use `Columbus, OH` to receive the synthetic examples. This milestone uses no
-voice, model, telephony, database, maps, or web provider SDK. Cloud deployment
-and phone provisioning remain deferred.
+network, voice, model, telephony, database, maps, or web provider SDK.
+
+The operator-only model path uses ignored local credentials and synthetic input:
+
+```powershell
+uv run careflow-config-check
+uv run careflow-livekit console --text
+uv run careflow-livekit console
+lk agent dev --log-level INFO src/careflow_voice_agent/infrastructure/livekit_agent.py
+```
+
+The current LiveKit agent uses direct OpenAI STT/LLM/TTS, Silero VAD, exact
+pre-model safety interventions, a two-step tool limit, bounded provider
+timeouts/retries, recording disabled, and redacted latency/error logs. Cloud
+deployment and phone provisioning remain deferred.
 
 ## Security and privacy
 

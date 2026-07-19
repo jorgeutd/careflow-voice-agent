@@ -26,7 +26,7 @@ flowchart LR
   Finder --> Directory["Public-resource directory port"]
   Ports --> Database["Synthetic appointment database"]
   Ports --> Transfer["Human transfer"]
-  Policy --> Models["STT, OpenAI, ElevenLabs"]
+  Policy --> Models["OpenAI STT, LLM, and TTS"]
   Agent --> Observability["Redacted events, traces, and metrics"]
   Observability --> Dashboard["Operations dashboard"]
   Scenarios["Evaluation scenarios"] --> Agent
@@ -116,10 +116,35 @@ The preview does not geocode, browse the web, call a maps API, know current
 hours or inventory, or persist location. The real public-data provider remains
 an adapter decision that requires current documentation and an ADR.
 
+## Implemented operator voice boundary
+
+The first provider-backed infrastructure slice now adds:
+
+- A LiveKit Agents 1.6.6 `AgentServer` with explicit dispatch name
+  `careflow-voice-agent`.
+- A direct OpenAI cascaded pipeline using `gpt-4o-mini-transcribe`,
+  `gpt-4.1-mini`, and `gpt-4o-mini-tts`, plus Silero VAD.
+- One strict, read-only function tool that calls the application resource
+  finder, rejects likely street addresses, caps results at three, and returns
+  source/freshness metadata.
+- A pre-LLM turn hook that deterministically intercepts emergency,
+  medical/medication, transaction/contact, and overlong input.
+- A two-step tool-loop limit, bounded provider timeouts/retries, explicit
+  recording disablement, generic provider failure speech, and metrics that do
+  not log transcript content.
+- Repository-relative loading from ignored `.env` and `.env.local` files
+  without copying secrets from another project.
+
+This runtime is an operator-only adapter. It does not expose appointment
+commands, a real place provider, transfer, storage, SIP, or a deployed worker.
+Prompt instructions remain defense in depth; only deterministic application
+policy and typed tools may authorize future writes.
+
 ## Failure posture
 
-- Cancellation propagates through STT, model, TTS, and tools.
-- External calls use explicit deadlines and bounded retries.
+- Cancellation must propagate through STT, model, TTS, and tools; this remains
+  a measured voice-session gate.
+- Current OpenAI calls use explicit bounded timeouts and retries.
 - Duplicate requests return the prior idempotent result.
 - A dependency failure never produces a fabricated success message.
 - A failed or empty resource search explicitly says that CareFlow will not
