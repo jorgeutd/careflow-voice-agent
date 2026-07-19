@@ -1,14 +1,15 @@
 # Community concierge conversation flow
 
-Status: deterministic synthetic text preview; no voice, model, real place data,
-telephony, or deployment.
+Status: deterministic synthetic text preview plus operator-only LiveKit/OpenAI
+adapter; no real place data, telephony, or deployment.
 
 ## Purpose
 
-This flow lets Jorge inspect safety wording and interaction order before any
-model or voice provider is added. Application code, not a prompt or model,
-owns the supported categories, state transitions, result cap, emergency exit,
-and refusals.
+This flow lets Jorge inspect safety wording and interaction order independently
+of the model. Application code, not a prompt or model, owns the supported
+categories, state transitions, result cap, emergency exit, and refusals. The
+operator LiveKit adapter reuses the same safety intervention functions before
+LLM generation.
 
 Run it from `agent/`:
 
@@ -29,9 +30,9 @@ The preview says, in order:
    911.
 4. The supported controls are category, repeat, slower, human help, and stop.
 
-The future voice runtime must preserve these meanings in plain language. Prompt
-wording may be evaluated, but a model may not remove or override the
-deterministic controls.
+The operator voice runtime preserves these meanings in a deterministic opening
+message and system instructions. Prompt wording may be evaluated, but a model
+may not remove or override deterministic controls.
 
 ## State flow
 
@@ -87,6 +88,23 @@ not yet connected to this text session. An appointment request therefore says
 that the separate tested workflow exists and explicitly says that no
 appointment was changed. Do not imply end-to-end appointment support until the
 console coordinator is implemented and tested.
+
+## Operator voice mapping
+
+The current LiveKit adapter:
+
+- Speaks an exact AI/synthetic/emergency boundary before model conversation.
+- Runs emergency, medical/medication, transaction/contact, and input-length
+  checks in `on_user_turn_completed`; matching turns receive exact application
+  text and raise `StopResponse`, so the LLM does not answer that turn.
+- Waits for the emergency script to finish, then closes that session.
+- Gives the model one strict category/locality tool over synthetic data.
+- Rejects likely street addresses and unsupported categories before search.
+- Returns no-result status rather than allowing a fabricated place.
+- Limits output to three results and two consecutive tool steps.
+- Leaves repeat, slower-speech phrasing, correction, and normal intent
+  interpretation to the constrained LLM for this operator milestone. These
+  paths still require measured voice scenarios before invited-caller use.
 
 ## Review checklist before voice integration
 

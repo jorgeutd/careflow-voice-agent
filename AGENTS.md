@@ -32,10 +32,12 @@ Before substantive work, read:
 ## Current phase
 
 The repository foundation, provider-free appointment-domain walking skeleton,
-and synthetic community-resource text preview are merged. The LiveKit Cloud
-project is linked locally, but the LiveKit agent, model providers, real
-place-data provider, phone number, database, dashboard, evaluation suite, and
-benchmark claims do not exist yet.
+and synthetic community-resource text preview are merged. An operator-only
+LiveKit Agents 1.6.6 adapter uses direct OpenAI STT/LLM/TTS, Silero VAD, exact
+pre-model safety interventions, and one read-only synthetic resource tool. It
+registers a local worker with the linked LiveKit Cloud project but is not
+deployed. Real place data, appointment voice tools, phone number, database,
+dashboard, voice evaluation suite, and benchmark claims do not exist yet.
 
 ## Validation
 

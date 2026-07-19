@@ -1,7 +1,7 @@
 # CareFlow Voice Agent implementation plan
 
-Status: provider-free appointment core and synthetic concierge merged; LiveKit
-Cloud linked locally; voice integration not implemented
+Status: provider-free core merged; operator-only LiveKit/OpenAI runtime
+implemented locally and registered with LiveKit Cloud; not deployed
 Last updated: 2026-07-19
 
 ## Executive recommendation
@@ -13,11 +13,11 @@ find sourced public information for a nearby pharmacy, grocery store,
 restaurant, or community service; request accessibility support; hear an exact
 recap; and transfer to an allowlisted human when available.
 
-Use LiveKit Agents and LiveKit Cloud for realtime media and telephony. Keep the
-business workflow in a typed deterministic state machine. Use a configurable
-streaming STT provider, an OpenAI text model for language/tool proposals, and
-ElevenLabs streaming TTS. Add OpenAI Realtime speech-to-speech later as a
-controlled comparison behind the same domain and tool contracts.
+Use LiveKit Agents and LiveKit Cloud for realtime media and later telephony.
+Keep the business workflow in a typed deterministic state machine. The first
+operator slice uses direct OpenAI STT, text reasoning, and TTS so one
+project-scoped model credential can validate the full cascaded boundary.
+Evaluate ElevenLabs TTS and OpenAI Realtime later behind the same contracts.
 
 This is a synthetic portfolio demonstration. It must disclose that it is AI,
 avoid medical advice, detect emergency language, minimize personal data, and
@@ -33,8 +33,8 @@ never claim HIPAA compliance or production healthcare authorization.
   another Ohio number subject to provider inventory.
 - Runtime: Python LiveKit Agents with explicit SIP dispatch.
 - Orchestration: one tool-using agent around an explicit state machine.
-- Default pipeline: streaming STT, OpenAI text reasoning, ElevenLabs streaming
-  TTS, LiveKit VAD/turn handling.
+- Initial operator pipeline: direct OpenAI STT, text reasoning, and TTS with
+  LiveKit VAD/turn handling. Provider alternatives require measured comparison.
 - Experiment: OpenAI Realtime only after the controllable pipeline passes the
   release gates.
 - Persistence: SQLite locally, then managed Postgres before PSTN deployment.
@@ -148,7 +148,7 @@ Do not create or purchase everything at once.
 - Created the repository architecture, security model, environment contract,
   Python scaffold, locked dependencies, and SHA-pinned CI workflow.
 - Passed local Ruff lint and format checks, mypy strict checking, and the
-  50-test appointment, resource, and concierge suite.
+  appointment, resource, concierge, and LiveKit-boundary suite.
 - Implemented the provider-free appointment walking skeleton with typed
   entities, deterministic transitions, exact caller confirmation, idempotency,
   authorization-scoped lookup, atomic in-memory slot conflict handling,
@@ -159,6 +159,14 @@ Do not create or purchase everything at once.
   local text-session flow.
 - Created and locally linked the LiveKit Cloud project
   `careflow-voice-agent`; no agent, telephony, or cloud deployment was created.
+- Added LiveKit Agents 1.6.6 with direct OpenAI STT/LLM/TTS, Silero VAD, one
+  read-only synthetic resource tool, deterministic pre-model safety
+  interventions, bounded provider calls/tool loops, recording disabled, and
+  redacted per-turn latency/error logs.
+- Exported LiveKit development credentials to an ignored `.env.local`, verified
+  non-secret configuration readiness, passed an OpenAI credential/network
+  check and minimal LLM request, and registered a local
+  `careflow-voice-agent` worker with the US Central LiveKit Cloud region.
 
 The foundation and appointment core were merged through pull request 1. The
 community-concierge increment was merged through pull request 2. Git identity
@@ -170,13 +178,15 @@ and authenticated reviewable delivery are operational.
   LiveKit CLI. The implementation agent will inspect versions and install only
   missing prerequisites after approval.
 
-### Before provider integration
+### Before additional provider integration
 
-- Create a dedicated OpenAI API project and project-scoped/service-account key.
+- The project-scoped OpenAI key is configured locally and passed a minimal
+  credential and LLM smoke test. Confirm provider budget and usage alerts
+  before sustained testing.
 - Create a dedicated ElevenLabs API key and select one stock voice with a
-  commercially suitable license.
+  commercially suitable license only after OpenAI TTS has a measured baseline.
 - Configure the smallest practical provider budgets, rate limits, and usage
-  alerts.
+  alerts before any invited caller.
 - Select a public-place data provider only after verifying its current API,
   attribution, caching, retention, accessibility, rate-limit, pricing, and
   production-usage terms. Record the decision in an ADR. No provider has been
@@ -235,12 +245,14 @@ OPENAI_WEBHOOK_SECRET=
    - Synthetic community-resource directory, typed search contract, bounded
      prompt flow, emergency/medical/transaction boundaries, repeat, slower
      phrasing, correction, and an executable console.
-4. **Local voice console**
-   - LiveKit AgentSession, VAD/turn handling, interruption/cancellation, then
-     STT, OpenAI, and ElevenLabs integrated one at a time.
+4. **Operator LiveKit/OpenAI runtime — implemented locally**
+   - AgentSession, direct OpenAI STT/LLM/TTS, Silero VAD, deterministic
+     pre-model safety checks, strict synthetic resource tool, text/audio console
+     commands, and a registered local Cloud worker.
 5. **Measured WebRTC path**
-   - Browser/playground test plus spans for speech finalization, LLM first
-     token, TTS first audio, playback, interruptions, and tools.
+   - Jorge-only browser/Agent Console scenarios plus spans for speech
+     finalization, LLM first token, TTS first audio, playback, interruptions,
+     and tools. No invited caller until this gate passes.
 6. **Persistent callable slice**
    - Managed Postgres, migrations, unique slot constraint, LiveKit phone
      number, explicit dispatch, recap, hangup, and human transfer.
