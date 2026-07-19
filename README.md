@@ -4,12 +4,11 @@ Production-oriented realtime voice agent for synthetic senior-living
 appointment scheduling, bounded community-resource discovery, accessibility
 support, and human handoff.
 
-> **Current status:** the repository foundation and provider-free appointment
-> workflow are committed locally. A synthetic community-resource text preview
-> is implemented on a stacked local branch. GitHub authentication currently
-> blocks pushing both branches. The callable voice agent, real place-data
-> provider, phone number, database, dashboard, and benchmark results do not
-> exist yet.
+> **Current status:** the repository foundation, provider-free appointment
+> workflow, and synthetic community-resource text preview are merged. The
+> LiveKit Cloud project is linked locally, but the callable voice agent, real
+> place-data provider, phone number, database, dashboard, and benchmark results
+> do not exist yet.
 
 ## Product goal
 
@@ -53,7 +52,6 @@ dashboard/   Authenticated operations and evaluation UI
 docs/        Plan, architecture, ADRs, threat model, and runbooks
 evals/       Versioned voice/task scenarios and reproducible reports
 infra/       Local and cloud deployment configuration
-.cursor/     Project rules and task-specific delivery skills
 ```
 
 Read the [implementation plan](docs/implementation-plan.md) for scope,

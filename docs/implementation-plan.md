@@ -1,7 +1,7 @@
 # CareFlow Voice Agent implementation plan
 
-Status: provider-free appointment core committed locally; synthetic concierge
-preview implemented locally; GitHub authentication blocks remote delivery
+Status: provider-free appointment core and synthetic concierge merged; LiveKit
+Cloud linked locally; voice integration not implemented
 Last updated: 2026-07-19
 
 ## Executive recommendation
@@ -146,8 +146,7 @@ Do not create or purchase everything at once.
 - Installed and verified Python 3.12, `uv`, `pnpm`, Docker, Node.js, and the
   LiveKit CLI.
 - Created the repository architecture, security model, environment contract,
-  Python scaffold, locked dependencies, project-local Cursor skills, and
-  SHA-pinned CI workflow.
+  Python scaffold, locked dependencies, and SHA-pinned CI workflow.
 - Passed local Ruff lint and format checks, mypy strict checking, and the
   50-test appointment, resource, and concierge suite.
 - Implemented the provider-free appointment walking skeleton with typed
@@ -158,12 +157,12 @@ Do not create or purchase everything at once.
   freshness metadata, deterministic search ordering, synthetic places,
   explicit provider/no-result failure, coarse-location privacy, and a bounded
   local text-session flow.
+- Created and locally linked the LiveKit Cloud project
+  `careflow-voice-agent`; no agent, telephony, or cloud deployment was created.
 
-The foundation and appointment core are committed locally as `42a133d` on
-`feat/appointment-foundation`. The concierge increment is stacked locally on
-`feat/community-concierge-console`. Git identity was confirmed as `jorgeutd`,
-but HTTPS authentication rejected the push; repair authentication before
-remote delivery.
+The foundation and appointment core were merged through pull request 1. The
+community-concierge increment was merged through pull request 2. Git identity
+and authenticated reviewable delivery are operational.
 
 ### After the scaffold
 
@@ -173,8 +172,6 @@ remote delivery.
 
 ### Before provider integration
 
-- Create a LiveKit Cloud project named `careflow-voice-agent` on the Build
-  plan.
 - Create a dedicated OpenAI API project and project-scoped/service-account key.
 - Create a dedicated ElevenLabs API key and select one stock voice with a
   commercially suitable license.
@@ -228,13 +225,13 @@ OPENAI_WEBHOOK_SECRET=
 
 ## Delivery stages
 
-1. **Repository foundation — committed locally, push blocked**
-   - Rules, skills, private implementation log, README, environment template,
-     architecture docs, package scaffold, CI baseline, and secret scanning.
-2. **Domain walking skeleton — committed locally, push blocked**
+1. **Repository foundation — merged**
+   - Private implementation log, README, environment template, architecture
+     docs, package scaffold, CI baseline, and secret scanning.
+2. **Domain walking skeleton — merged**
    - Synthetic facilities/services, availability, appointment state machine,
      confirmation policy, fake adapters, and deterministic unit tests.
-3. **Local text concierge — complete locally, delivery pending**
+3. **Local text concierge — merged**
    - Synthetic community-resource directory, typed search contract, bounded
      prompt flow, emergency/medical/transaction boundaries, repeat, slower
      phrasing, correction, and an executable console.
@@ -285,9 +282,6 @@ OPENAI_WEBHOOK_SECRET=
 
 ```text
 .
-├── .cursor/
-│   ├── rules/
-│   └── skills/
 ├── .github/workflows/
 ├── agent/
 │   ├── src/careflow_voice_agent/
