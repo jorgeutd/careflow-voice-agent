@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from careflow_voice_agent.infrastructure import livekit_agent
 from careflow_voice_agent.infrastructure.demo_resources import (
     build_demo_resource_finder,
 )
@@ -82,6 +83,29 @@ def test_local_environment_keeps_openai_key_and_imports_livekit_credentials(
     assert missing_livekit_environment() == ()
 
 
+def test_spawned_job_loads_local_environment_before_settings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    loaded = False
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+    def fake_load_local_environment() -> None:
+        nonlocal loaded
+        loaded = True
+        monkeypatch.setenv("OPENAI_API_KEY", "synthetic-job-key")
+
+    monkeypatch.setattr(
+        livekit_agent,
+        "load_local_environment",
+        fake_load_local_environment,
+    )
+
+    settings = livekit_agent.load_voice_runtime_settings()
+
+    assert loaded
+    assert settings.openai_api_key == "synthetic-job-key"
+
+
 def test_resource_tool_payload_returns_only_sourced_synthetic_results() -> None:
     payload = build_resource_tool_payload(
         build_demo_resource_finder(),
@@ -141,6 +165,7 @@ def test_agent_instructions_preserve_deterministic_boundaries() -> None:
     assert "city, neighborhood, or ZIP code" in AGENT_INSTRUCTIONS
     assert "no appointment was changed" in AGENT_INSTRUCTIONS
     assert "Do not provide medical" in AGENT_INSTRUCTIONS
+    assert "Speak only in clear US English" in AGENT_INSTRUCTIONS
 
 
 def test_agent_exposes_only_the_read_only_resource_tool() -> None:
