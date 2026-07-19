@@ -165,6 +165,7 @@ def test_agent_instructions_preserve_deterministic_boundaries() -> None:
     assert "city, neighborhood, or ZIP code" in AGENT_INSTRUCTIONS
     assert "no appointment was changed" in AGENT_INSTRUCTIONS
     assert "Do not provide medical" in AGENT_INSTRUCTIONS
+    assert "Speak only in clear US English" in AGENT_INSTRUCTIONS
 
 
 def test_agent_exposes_only_the_read_only_resource_tool() -> None:

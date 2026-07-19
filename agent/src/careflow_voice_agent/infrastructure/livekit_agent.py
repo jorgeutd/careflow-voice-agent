@@ -61,6 +61,9 @@ You are CareFlow, an operator-only synthetic community-concierge demonstration.
 
 Speak in plain language. Use no more than two short sentences per response.
 Ask one question at a time. Honor requests to repeat or speak more slowly.
+Speak only in clear US English and never switch languages. If a caller speaks
+another language, say in English that this preview currently supports only
+English.
 
 Your only active tool is read-only synthetic public-place discovery. When a
 caller asks for a pharmacy, grocery store, restaurant, or community service,
@@ -233,12 +236,15 @@ def build_agent_session(settings: VoiceRuntimeSettings) -> AgentSession[None]:
             model=settings.tts_model,
             voice=settings.tts_voice,
             speed=0.95,
+            instructions="Speak in clear, calm US English at a measured pace.",
             api_key=settings.openai_api_key,
         ),
         vad=silero.VAD.load(),
         max_tool_steps=settings.max_tool_steps,
         userdata=None,
         user_away_timeout=30.0,
+        min_endpointing_delay=0.8,
+        max_endpointing_delay=3.0,
     )
 
 
