@@ -283,9 +283,16 @@ def configure_observability(
 server = AgentServer()
 
 
+def load_voice_runtime_settings() -> VoiceRuntimeSettings:
+    """Load local files inside each spawned LiveKit job process."""
+
+    load_local_environment()
+    return VoiceRuntimeSettings.from_environment()
+
+
 @server.rtc_session(agent_name=AGENT_NAME)
 async def run_careflow_agent(context: agents.JobContext) -> None:
-    settings = VoiceRuntimeSettings.from_environment()
+    settings = load_voice_runtime_settings()
     session_id = uuid4().hex
     session = build_agent_session(settings)
     configure_observability(session, session_id=session_id)
