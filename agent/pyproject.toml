@@ -16,6 +16,7 @@ dependencies = [
 
 [project.scripts]
 careflow-agent = "careflow_voice_agent.main:main"
+careflow-console = "careflow_voice_agent.infrastructure.console:main"
 
 [dependency-groups]
 dev = [

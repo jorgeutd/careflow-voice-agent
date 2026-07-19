@@ -47,12 +47,12 @@ Task-specific skills:
 
 ## Current phase
 
-The repository contains a locally validated but uncommitted foundation and
-provider-free appointment-domain walking skeleton. The first Git delivery is
-still `chore/repository-foundation`; Git delivery remains paused. The next
-implementation stage is a local text/console workflow around the deterministic
-core. The LiveKit agent, model providers, phone number, database, dashboard,
-evaluation suite, and benchmark claims do not exist yet.
+The repository contains a committed local foundation and provider-free
+appointment-domain walking skeleton on `feat/appointment-foundation`. A
+provider-free synthetic community-resource text preview is stacked on
+`feat/community-concierge-console`. GitHub HTTPS authentication currently
+blocks both pushes. The LiveKit agent, real place-data provider, phone number,
+database, dashboard, evaluation suite, and benchmark claims do not exist yet.
 
 ## Validation
 
@@ -66,7 +66,8 @@ uv run mypy src
 uv run pytest
 ```
 
-Git delivery is currently paused. Do not create a commit, push, or pull request
-until the user explicitly says to proceed. Never force-push, skip hooks, push
-feature work directly to `main`, deploy, purchase services, or configure public
-telephony without specific authorization.
+The user authorized reviewable branches, commits, pushes, and pull requests for
+the current local milestones. Authentication must be repaired before retrying
+remote delivery. Never force-push, skip hooks, push feature work directly to
+`main`, deploy, purchase services, or configure public telephony without
+specific authorization.

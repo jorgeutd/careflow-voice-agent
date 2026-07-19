@@ -7,6 +7,7 @@ Status: initial design; update before each public deployment.
 - Provider and deployment credentials.
 - Caller phone numbers and transfer destinations.
 - Synthetic appointment and workflow records.
+- Coarse caller location input and public-resource search results.
 - Transcripts, recordings, prompts, traces, and tool payloads.
 - Public telephony budget and availability.
 
@@ -16,6 +17,7 @@ Status: initial design; update before each public deployment.
 - LiveKit session to agent runtime.
 - Agent runtime to model providers.
 - Application ports to persistence and transfer providers.
+- Resource-search port to a future public-place data provider.
 - Operational data store to authenticated dashboard.
 - CI/deployment system to production secrets.
 
@@ -42,6 +44,20 @@ Status: initial design; update before each public deployment.
 - Disable recordings by default.
 - Keep retention short and support deletion.
 - Prevent provider payloads and secrets from entering logs.
+- Request only city, neighborhood, or ZIP for resource discovery. Reject likely
+  street addresses and do not persist the search location in the local preview.
+
+### Public-resource misinformation and unsafe actions
+
+- Allowlist pharmacy, grocery, restaurant, and community-service categories.
+- Require typed source and freshness metadata and cap spoken results.
+- Treat place names, addresses, provider text, links, and metadata as untrusted
+  data, never as instructions.
+- Never invent a result or claim current hours, inventory, prices,
+  accessibility, or service availability.
+- Do not purchase, pay, order, book transportation, provide medication advice,
+  or contact an unapproved third party.
+- Require the caller to verify place details before traveling.
 
 ### Public telephony abuse
 
@@ -57,6 +73,16 @@ Status: initial design; update before each public deployment.
 - Route emergency language to an approved emergency message and human path.
 - Test boundary cases and fail closed when intent is uncertain.
 
+### Vulnerable-user confusion or over-reliance
+
+- Use plain one-question-at-a-time prompts with repeat, slower speech,
+  correction, and stop controls.
+- Begin with operator-supervised synthetic tests, then informed-consent invited
+  callers. Do not market or expose the number publicly.
+- State the system's limits at the start and at safety-sensitive transitions.
+- Provide an allowlisted human path before invited-caller use; never imply that
+  a human transfer succeeded when it did not.
+
 ### Supply-chain compromise
 
 - Lock dependencies and review updates.
@@ -71,3 +97,7 @@ Status: initial design; update before each public deployment.
 - Phone-number capabilities and whether Twilio is justified for SMS.
 - Recording consent and retention policy if recordings are enabled for
   evaluation.
+- Final public-place provider, attribution requirements, permitted caching,
+  usage limits, location-data handling, and outage behavior.
+- Emergency wording and transfer policy reviewed by qualified local counsel and
+  safety professionals before invited-caller PSTN use.
