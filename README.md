@@ -44,6 +44,32 @@ The model may propose an action. Runtime validation, workflow state,
 authorization, idempotency, and explicit caller confirmation determine whether
 the action executes.
 
+## Architecture at a glance
+
+```mermaid
+flowchart LR
+    Caller["👤 Caller or caregiver"] --> LiveKit["☁️ LiveKit media"]
+    LiveKit --> Session["🎙️ AgentSession"]
+    Session --> Models["🧠 STT · OpenAI · TTS"]
+    Models -->|"typed proposal"| Policy["🛡️ Validation and policy"]
+    Policy --> Appointments["📅 Appointment state machine"]
+    Policy --> Resources["📍 Community-resource finder"]
+    Appointments --> Database["🗄️ Persistence port"]
+    Resources --> Places["🗺️ Public place-data port"]
+    Appointments -->|"persisted recap"| Session
+    Resources -->|"sourced results"| Session
+    Session --> Telemetry["📊 Redacted telemetry"]
+
+    classDef implemented fill:#dcfce7,stroke:#16a34a,color:#14532d,stroke-width:2px;
+    classDef planned fill:#e0e7ff,stroke:#4f46e5,color:#312e81,stroke-width:2px,stroke-dasharray:5 5;
+    class Policy,Appointments,Resources implemented;
+    class LiveKit,Session,Models,Database,Places,Telemetry planned;
+```
+
+- 🟢 Solid green components are implemented and provider-free.
+- 🔵 Dashed blue components are planned integration boundaries, not deployed
+  capabilities.
+
 ## Repository map
 
 ```text
@@ -72,7 +98,7 @@ The provider-free domain walking skeleton now exists locally:
 6. Deterministic clock, identifier, cancellation, contention, authorization,
    timezone, and daylight-saving tests.
 
-The stacked community-concierge increment also includes typed resource records,
+The merged community-concierge increment also includes typed resource records,
 a deterministic synthetic directory, and an inspectable text-session flow with
 AI disclosure, coarse-location collection, repeat, slower phrasing, correction,
 emergency exit, and bounded unsupported-action behavior.
