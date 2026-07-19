@@ -9,30 +9,14 @@ Before substantive work, read:
 3. `docs/architecture.md`
 4. `docs/security-threat-model.md`
 5. `docs/adr/`
-6. `.cursor/rules/principal-engineering.mdc`
-7. `.cursor/skills/main-implement/SKILL.md`
-8. The relevant task-specific file under `.cursor/skills/`
-9. `implementation-notes.md` when it exists locally
+6. `implementation-notes.md` when it exists locally
 
 ## Required workflow
-
-For substantive changes, follow `mainImplement <SPEC>`:
 
 - Keep `implementation-notes.md` current throughout the work.
 - The notes are private and ignored; never stage or commit them.
 - Restate the specification, record assumptions and alternatives, implement
   incrementally, self-correct, validate, and finish the notes with a self-audit.
-
-Task-specific skills:
-
-- `ultrathink-principal-engineer` for explicitly requested, substantial
-  architecture, implementation, research, evaluation, or teaching work. It is
-  manual-only because its operating model is intentionally comprehensive.
-- `git-delivery` for branches, commits, pushes, CI, and pull requests.
-- `appointment-domain` for deterministic scheduling and confirmation.
-- `livekit-voice-integration` for realtime, providers, and telephony.
-- `voice-agent-evaluation` for benchmarks, experiments, and launch evidence.
-- `public-demo-safety` for privacy, security, abuse controls, and release gates.
 
 ## Architecture constraints
 

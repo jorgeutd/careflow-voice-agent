@@ -33,6 +33,7 @@ pnpm-debug.log*
 npm-debug.log*
 
 # IDE and operating system
+.cursor/
 .idea/
 .vscode/
 .DS_Store

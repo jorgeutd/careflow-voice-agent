@@ -45,7 +45,6 @@ dashboard/   Authenticated operations and evaluation UI
 docs/        Plan, architecture, ADRs, threat model, and runbooks
 evals/       Versioned voice/task scenarios and reproducible reports
 infra/       Local and cloud deployment configuration
-.cursor/     Project rules and task-specific delivery skills
 ```
 
 Read the [implementation plan](docs/implementation-plan.md) for scope,

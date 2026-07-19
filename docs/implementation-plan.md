@@ -119,8 +119,7 @@ Do not create or purchase everything at once.
 - Installed and verified Python 3.12, `uv`, `pnpm`, Docker, Node.js, and the
   LiveKit CLI.
 - Created the repository architecture, security model, environment contract,
-  Python scaffold, locked dependencies, project-local Cursor skills, and
-  SHA-pinned CI workflow.
+  Python scaffold, locked dependencies, and SHA-pinned CI workflow.
 - Passed local Ruff lint and format checks, mypy strict checking, and the
   27-test foundation and appointment workflow suite.
 - Implemented the provider-free appointment walking skeleton with typed
@@ -191,8 +190,8 @@ OPENAI_WEBHOOK_SECRET=
 ## Delivery stages
 
 1. **Repository foundation — complete locally, delivery pending**
-   - Rules, skills, private implementation log, README, environment template,
-     architecture docs, package scaffold, CI baseline, and secret scanning.
+   - Private implementation log, README, environment template, architecture
+     docs, package scaffold, CI baseline, and secret scanning.
 2. **Domain walking skeleton — complete locally, delivery pending**
    - Synthetic facilities/services, availability, appointment state machine,
      confirmation policy, fake adapters, and deterministic unit tests.
@@ -240,9 +239,6 @@ OPENAI_WEBHOOK_SECRET=
 
 ```text
 .
-├── .cursor/
-│   ├── rules/
-│   └── skills/
 ├── .github/workflows/
 ├── agent/
 │   ├── src/careflow_voice_agent/
