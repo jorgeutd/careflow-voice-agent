@@ -3,15 +3,15 @@
 ## Design principle
 
 The language model participates in conversation; it does not own appointment
-state or authorization. Domain rules remain deterministic and independently
-testable.
+state, authorization, resource-search policy, or safety transitions. Domain and
+application rules remain deterministic and independently testable.
 
 ## Context
 
-CareFlow is a public portfolio demonstration of a senior-living appointment
-voice agent. It handles synthetic scheduling workflows over realtime voice,
-offers accessibility controls and human transfer, and exposes an operational
-evaluation surface.
+CareFlow is an invite-only community-concierge project intended to begin with
+operator-supervised synthetic tests for older neighbors. It handles synthetic
+scheduling and bounded public-resource discovery, offers accessibility controls
+and human transfer, and will later expose an operational evaluation surface.
 
 ## Component view
 
@@ -21,7 +21,9 @@ flowchart LR
   Media --> Agent["LiveKit AgentSession"]
   Agent --> Policy["Conversation policy"]
   Policy --> Workflow["Appointment state machine"]
+  Policy --> Finder["Community-resource finder"]
   Workflow --> Ports["Application ports"]
+  Finder --> Directory["Public-resource directory port"]
   Ports --> Database["Synthetic appointment database"]
   Ports --> Transfer["Human transfer"]
   Policy --> Models["STT, OpenAI, ElevenLabs"]
@@ -49,10 +51,16 @@ capabilities. Infrastructure adapters implement those ports.
 - LiveKit owns realtime room/media state.
 - The agent session owns transient turn and interruption state.
 - The application layer owns workflow commands and idempotency.
+- The application layer also owns the allowlisted resource categories,
+  coarse-location contract, result cap, deterministic ordering, and
+  conversation safety transitions.
 - The persistence adapter is authoritative for slots, appointments,
   confirmation consumption, and idempotency results. It is in-memory for the
   current local milestone and will become a database adapter later.
 - Provider output is untrusted input until validated.
+- Resource-provider output is advisory public data. It must include source and
+  freshness metadata and cannot authorize a purchase, medical action, transfer,
+  or appointment mutation.
 
 ## Mutation contract
 
@@ -88,12 +96,34 @@ Pending actions are transient value objects in this milestone. Durable session
 state, cross-process transactions, and database uniqueness constraints remain
 requirements for the persistence milestone.
 
+## Implemented community-resource slice
+
+The stacked local increment adds:
+
+- Immutable typed resource identifiers, categories, coarse localities, public
+  addresses, source references, and source freshness.
+- A provider-independent search port with deterministic distance/name ordering,
+  a five-result hard cap, and explicit unavailable, no-result, and
+  provider-integrity errors.
+- A thread-safe in-memory directory containing clearly named synthetic places.
+- A deterministic text-session state machine for disclosure, emergency exit,
+  pharmacy/grocery/restaurant/community-service selection, coarse location,
+  repeat, slower phrasing, correction, human-help boundaries, and stop.
+- Refusal of medical/medication advice, purchases, payments, orders,
+  transportation booking, and calls to unapproved third parties.
+
+The preview does not geocode, browse the web, call a maps API, know current
+hours or inventory, or persist location. The real public-data provider remains
+an adapter decision that requires current documentation and an ADR.
+
 ## Failure posture
 
 - Cancellation propagates through STT, model, TTS, and tools.
 - External calls use explicit deadlines and bounded retries.
 - Duplicate requests return the prior idempotent result.
 - A dependency failure never produces a fabricated success message.
+- A failed or empty resource search explicitly says that CareFlow will not
+  invent a place.
 - Repeated misunderstanding offers repeat, slower speech, DTMF, callback, or
   human transfer.
 - Emergency language exits the appointment workflow.
