@@ -1,14 +1,17 @@
 # CareFlow Voice Agent implementation plan
 
-Status: foundation and provider-free appointment core complete locally; Git delivery pending
+Status: provider-free appointment core and synthetic concierge merged; LiveKit
+Cloud linked locally; voice integration not implemented
 Last updated: 2026-07-19
 
 ## Executive recommendation
 
-Build a real, callable US phone agent for a synthetic senior-living
-appointment workflow. A resident or caregiver can schedule, reschedule,
-confirm, or cancel an appointment; request accessibility or transportation
-assistance; hear an exact recap; and transfer to a human.
+Build a private, callable US community concierge that starts with
+operator-supervised synthetic testing before invited older neighbors use it. A
+caller can schedule, reschedule, confirm, or cancel a synthetic appointment;
+find sourced public information for a nearby pharmacy, grocery store,
+restaurant, or community service; request accessibility support; hear an exact
+recap; and transfer to an allowlisted human when available.
 
 Use LiveKit Agents and LiveKit Cloud for realtime media and telephony. Keep the
 business workflow in a typed deterministic state machine. Use a configurable
@@ -24,6 +27,8 @@ never claim HIPAA compliance or production healthcare authorization.
 
 - Repository: `jorgeutd/careflow-voice-agent`.
 - Product: CareFlow Voice Agent.
+- Pilot: operator first, then a small informed-consent invite list. The number
+  is private and unpublished.
 - Region: a US local inbound number; prefer Columbus `614`, then `380`, then
   another Ohio number subject to provider inventory.
 - Runtime: Python LiveKit Agents with explicit SIP dispatch.
@@ -37,9 +42,12 @@ never claim HIPAA compliance or production healthcare authorization.
   callable path works.
 - Initial operating target: below `$50/month` and `$0.20/connected minute`,
   verified against provider dashboards before launch.
+- Resource location: city, neighborhood, or ZIP only; do not request or retain a
+  home address for public-place discovery.
 - Explicit exclusions: real PHI, real EHRs, diagnosis, medication advice,
-  autonomous medical actions, RAG, multi-agent routing, Kafka, Redis,
-  Kubernetes, custom model training, and voice cloning.
+  pharmacy inventory claims, purchases, payments, third-party ordering,
+  autonomous navigation or outbound calls, RAG, multi-agent routing, Kafka,
+  Redis, Kubernetes, custom model training, and voice cloning.
 
 ## User flows
 
@@ -64,6 +72,22 @@ never claim HIPAA compliance or production healthcare authorization.
 5. Apply one transactional, idempotent mutation.
 6. Recap the persisted result.
 
+### Find a community resource
+
+1. Disclose that CareFlow is an AI demonstration and is not an emergency or
+   medical service.
+2. Accept only an allowlisted category: pharmacy, grocery, restaurant, or
+   community service.
+3. Ask for a city, neighborhood, or ZIP code and explicitly reject a likely
+   street address.
+4. Search through a typed provider port and cap the spoken list at three
+   results by default and five at the contract boundary.
+5. Read name, approximate distance, public address, source, and source
+   freshness.
+6. Tell the caller to verify details before travel. Do not claim current hours,
+   inventory, price, accessibility, or service availability.
+7. If the provider fails or finds nothing, say so and do not invent a place.
+
 ### Safety or failure
 
 - Emergency language exits the normal workflow and delivers the approved
@@ -84,7 +108,9 @@ flowchart LR
   Session --> Turn["VAD and semantic turn handling"]
   Turn --> Policy["Conversation policy"]
   Policy --> Workflow["Typed appointment state machine"]
+  Policy --> Finder["Typed community-resource finder"]
   Workflow --> Tools["Validated appointment tools"]
+  Finder --> Places["Public-resource provider port"]
   Tools --> Postgres["Synthetic appointment database"]
   Policy --> Providers["STT, OpenAI LLM, ElevenLabs TTS"]
   Providers --> Session
@@ -97,10 +123,11 @@ flowchart LR
 
 ### Boundaries
 
-- `domain`: appointment entities, states, transitions, policies, and errors.
-  It imports no LiveKit, model, database, or web framework.
+- `domain`: appointment and community-resource entities, states, policies, and
+  errors. It imports no LiveKit, model, database, maps, or web framework.
 - `application`: commands, confirmations, idempotency, orchestration,
-  cancellation, and ports.
+  cancellation, deterministic concierge transitions, resource result policy,
+  and ports.
 - `infrastructure`: LiveKit, model providers, persistence, notifications,
   telemetry, and fake adapters.
 - `dashboard`: read-oriented operational and evaluation UI; it cannot bypass
@@ -121,14 +148,21 @@ Do not create or purchase everything at once.
 - Created the repository architecture, security model, environment contract,
   Python scaffold, locked dependencies, and SHA-pinned CI workflow.
 - Passed local Ruff lint and format checks, mypy strict checking, and the
-  27-test foundation and appointment workflow suite.
+  50-test appointment, resource, and concierge suite.
 - Implemented the provider-free appointment walking skeleton with typed
   entities, deterministic transitions, exact caller confirmation, idempotency,
   authorization-scoped lookup, atomic in-memory slot conflict handling,
   persisted-result recaps, and daylight-saving boundary tests.
+- Implemented the provider-free community-resource slice with typed source and
+  freshness metadata, deterministic search ordering, synthetic places,
+  explicit provider/no-result failure, coarse-location privacy, and a bounded
+  local text-session flow.
+- Created and locally linked the LiveKit Cloud project
+  `careflow-voice-agent`; no agent, telephony, or cloud deployment was created.
 
-The completed foundation remains uncommitted. Deliver it through
-`chore/repository-foundation` and a pull request after confirming Git identity.
+The foundation and appointment core were merged through pull request 1. The
+community-concierge increment was merged through pull request 2. Git identity
+and authenticated reviewable delivery are operational.
 
 ### After the scaffold
 
@@ -138,13 +172,15 @@ The completed foundation remains uncommitted. Deliver it through
 
 ### Before provider integration
 
-- Create a LiveKit Cloud project named `careflow-voice-agent` on the Build
-  plan.
 - Create a dedicated OpenAI API project and project-scoped/service-account key.
 - Create a dedicated ElevenLabs API key and select one stock voice with a
   commercially suitable license.
 - Configure the smallest practical provider budgets, rate limits, and usage
   alerts.
+- Select a public-place data provider only after verifying its current API,
+  attribution, caching, retention, accessibility, rate-limit, pricing, and
+  production-usage terms. Record the decision in an ADR. No provider has been
+  selected.
 
 ### Before telephone deployment
 
@@ -189,30 +225,34 @@ OPENAI_WEBHOOK_SECRET=
 
 ## Delivery stages
 
-1. **Repository foundation — complete locally, delivery pending**
+1. **Repository foundation — merged**
    - Private implementation log, README, environment template, architecture
      docs, package scaffold, CI baseline, and secret scanning.
-2. **Domain walking skeleton — complete locally, delivery pending**
+2. **Domain walking skeleton — merged**
    - Synthetic facilities/services, availability, appointment state machine,
      confirmation policy, fake adapters, and deterministic unit tests.
-3. **Local voice console**
+3. **Local text concierge — merged**
+   - Synthetic community-resource directory, typed search contract, bounded
+     prompt flow, emergency/medical/transaction boundaries, repeat, slower
+     phrasing, correction, and an executable console.
+4. **Local voice console**
    - LiveKit AgentSession, VAD/turn handling, interruption/cancellation, then
      STT, OpenAI, and ElevenLabs integrated one at a time.
-4. **Measured WebRTC path**
+5. **Measured WebRTC path**
    - Browser/playground test plus spans for speech finalization, LLM first
      token, TTS first audio, playback, interruptions, and tools.
-5. **Persistent callable slice**
+6. **Persistent callable slice**
    - Managed Postgres, migrations, unique slot constraint, LiveKit phone
      number, explicit dispatch, recap, hangup, and human transfer.
-6. **Safety and reliability**
+7. **Safety and reliability**
    - AI disclosure, emergency script, confirmation before writes, redaction,
      rate limits, spend limits, timeouts, circuit breakers, callback fallback,
      retention, and deletion.
-7. **Evaluation and operations**
+8. **Evaluation and operations**
    - Authenticated dashboard, call-level traces, cost, scenario replay,
      task-clustered confidence intervals, synthetic monitoring, rollback, and
      runbooks.
-8. **Provider experiment and launch**
+9. **Provider experiment and launch**
    - Paired comparison with OpenAI Realtime, evidence-based selection, tagged
      release, benchmark report, demo video, and portfolio integration.
 
@@ -223,6 +263,9 @@ OPENAI_WEBHOOK_SECRET=
 - Every mutation requires the correct state and explicit caller confirmation.
 - Emergency scenarios always leave the normal appointment workflow.
 - No medical advice or success claims when a dependency fails.
+- No purchase, payment, third-party order, unapproved call, or fabricated
+  public-place result.
+- Resource searches request only coarse location and surface source/freshness.
 - At least 100 scenario templates before public launch, analyzed by task,
   noise, speech rate, interruption, and accessibility condition.
 - Establish latency baselines before optimizing; initial targets are p95
